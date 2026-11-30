@@ -94,10 +94,12 @@ namespace ApiLibro.Data
 	                                U.Usuario AS Usuario,
 	                                L.Titulo AS Titulo
                                 FROM Ventas V
-                                INNER JOIN HistorialCar HC ON V.Id = HC.Id
+                                -- Cada libro del historial se une a la venta por el número de compra
+                                INNER JOIN HistorialCar HC ON HC.IdCompra = V.CompraId AND HC.UserId = V.UserId
                                 INNER JOIN Usuarios U ON V.UserId = U.Id
                                 INNER JOIN Libros L ON HC.LibroId = L.Id
-                                WHERE V.UserId = @userId";
+                                WHERE V.UserId = @userId
+                                ORDER BY V.Fecha DESC, HC.Id";
 
                 // Se crea el comando
                 SqlCommand cmd = new SqlCommand(query, conn);

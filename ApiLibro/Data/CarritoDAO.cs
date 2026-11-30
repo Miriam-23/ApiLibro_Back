@@ -157,22 +157,42 @@ namespace ApiLibro.Data
         }
 
         
-        // Vaciar carrito tras compra (marca CompraRealizada y borra items)
-        public void VaciarCarrito(int userId)//metodo para finalizar la compra
+        // Vaciar carrito tras compra (marca CompraRealizada, borra items y
+        // asigna el número de compra a los registros que el trigger movió al historial)
+        public void VaciarCarrito(int userId, int? compraId = null)
         {
             using (var conn = new SqlConnection(connectionString))
             {
                 conn.Open();
+                using (var tx = conn.BeginTransaction())
+                {
+                    // 0) Último Id del historial ANTES de mover los libros
+                    var maxCmd = new SqlCommand("SELECT ISNULL(MAX(Id), 0) FROM HistorialCar", conn, tx);
+                    int ultimoId = (int)maxCmd.ExecuteScalar();
 
-                // 1️⃣ Marcar items como comprados
-                var marcarCmd = new SqlCommand("UPDATE Carrito SET CompraRealizada=1 WHERE UserId=@userId", conn);
-                marcarCmd.Parameters.AddWithValue("@userId", userId);
-                marcarCmd.ExecuteNonQuery();
+                    // 1) Marcar items como comprados
+                    var marcarCmd = new SqlCommand("UPDATE Carrito SET CompraRealizada=1 WHERE UserId=@userId", conn, tx);
+                    marcarCmd.Parameters.AddWithValue("@userId", userId);
+                    marcarCmd.ExecuteNonQuery();
 
-                // 2️⃣ Borrar items del carrito (trigger moverá al historial)
-                var deleteCmd = new SqlCommand("DELETE FROM Carrito WHERE UserId=@userId", conn);
-                deleteCmd.Parameters.AddWithValue("@userId", userId);
-                deleteCmd.ExecuteNonQuery();
+                    // 2) Borrar items del carrito (el trigger los copia a HistorialCar)
+                    var deleteCmd = new SqlCommand("DELETE FROM Carrito WHERE UserId=@userId", conn, tx);
+                    deleteCmd.Parameters.AddWithValue("@userId", userId);
+                    deleteCmd.ExecuteNonQuery();
+
+                    // 3) Ligar TODOS los libros recién movidos con la venta
+                    if (compraId.HasValue)
+                    {
+                        var ligarCmd = new SqlCommand(
+                            "UPDATE HistorialCar SET IdCompra=@compraId WHERE UserId=@userId AND Id > @ultimoId", conn, tx);
+                        ligarCmd.Parameters.AddWithValue("@compraId", compraId.Value);
+                        ligarCmd.Parameters.AddWithValue("@userId", userId);
+                        ligarCmd.Parameters.AddWithValue("@ultimoId", ultimoId);
+                        ligarCmd.ExecuteNonQuery();
+                    }
+
+                    tx.Commit();
+                }
             }
         }
 
@@ -190,4 +210,4 @@ namespace ApiLibro.Data
             }
         }
     }
-}
+}

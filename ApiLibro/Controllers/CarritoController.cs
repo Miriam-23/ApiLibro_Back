@@ -57,9 +57,10 @@ namespace ApiLibro.Controllers
         // DELETE api/carrito/usuario/{id} - vaciar carrito tras compra
         [HttpDelete]
         [Route("usuario/{userId}")]
-        public IHttpActionResult VaciarCarrito(int userId)
+        public IHttpActionResult VaciarCarrito(int userId, [FromUri] int? compraId = null)
         {
-            dao.VaciarCarrito(userId);
+            // compraId llega como ?compraId=... para ligar el historial con la venta
+            dao.VaciarCarrito(userId, compraId);
             return Ok(new { mensaje = "Carrito vaciado y movido al historial" });
         }
 
@@ -69,4 +70,4 @@ namespace ApiLibro.Controllers
             dao.Delete(id); //Elimina un producto en especifico
         }
     }
-}
+}

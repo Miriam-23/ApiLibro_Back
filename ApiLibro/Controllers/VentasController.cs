@@ -42,6 +42,12 @@ namespace ApiLibro.Controllers
         public IHttpActionResult Post(Ventas ventas)//se registra una nueva venta
         {
             dao.Insert(ventas);// se inserta la venta en la base de datos 
+
+            // Notificación push al comprador (llega aunque haya cerrado la tienda)
+            WebPushService.NotificarUsuario(ventas.UserId, "✅ Compra confirmada",
+                $"Tu pedido #{ventas.CompraId} por {ventas.Total.ToString("C", new System.Globalization.CultureInfo("es-MX"))} se registró correctamente.",
+                "historial.html");
+
             return Ok(ventas);// devuelve la confirmacion 
         }
 

@@ -1,0 +1,183 @@
+@model ApiLibro.Models.ReporteViewModel
+@{
+    Layout = null;
+    var mx = new System.Globalization.CultureInfo("es-MX");
+    Func<decimal, string> moneda = v => v.ToString("C", mx);
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Reporte de ventas e inventario · Librería Fantasy</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root { --oro:#B58B35; --oro-claro:#D4B477; --negro:#111; --crema:#F7F3EA; --texto:#333; --gris:#777; }
+        * { box-sizing:border-box; }
+        body { margin:0; font-family:'Poppins',sans-serif; background:var(--crema); color:var(--texto); }
+        header { background:var(--negro); color:#F5F0E6; padding:32px 6vw; border-bottom:3px solid var(--oro); }
+        header small { color:var(--oro-claro); letter-spacing:3px; font-size:11px; }
+        header h1 { font-family:'Cinzel',serif; margin:6px 0 8px; font-size:30px; }
+        header p { margin:0; color:#BDB6A8; font-size:13px; }
+        main { padding:30px 6vw 60px; max-width:1300px; margin:auto; }
+        h2 { font-family:'Cinzel',serif; font-size:19px; margin:40px 0 16px; }
+        .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:16px; }
+        .kpi { background:#fff; border:1px solid #E8E1D2; border-radius:12px; padding:18px 20px; }
+        .kpi span { display:block; font-size:12px; color:var(--gris); }
+        .kpi strong { display:block; font-size:24px; color:#7A5B1E; margin-top:4px; }
+        .kpi.alerta strong { color:#A94442; }
+        .rejilla { display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+        @@media (max-width:900px) { .rejilla { grid-template-columns:1fr; } }
+        .panel { background:#fff; border:1px solid #E8E1D2; border-radius:12px; padding:20px 22px; }
+        .barra-fila { display:grid; grid-template-columns:110px 1fr 120px; gap:12px; align-items:center; margin:10px 0; font-size:13px; }
+        .barra { height:12px; background:#F0EADD; border-radius:6px; overflow:hidden; }
+        .barra div { height:100%; background:linear-gradient(90deg,var(--oro),var(--oro-claro)); border-radius:6px; }
+        .derecha { text-align:right; }
+        table { width:100%; border-collapse:collapse; font-size:13px; }
+        th { text-align:left; font-weight:600; color:var(--gris); font-size:11px; letter-spacing:1px; text-transform:uppercase;
+             padding:10px; border-bottom:2px solid #E8E1D2; }
+        td { padding:10px; border-bottom:1px solid #F0EADD; vertical-align:middle; }
+        tr:hover td { background:#FCFAF5; }
+        .portada { width:38px; height:52px; object-fit:contain; background:#F0EADD; border-radius:4px; }
+        .sin-portada { display:inline-flex; width:38px; height:52px; align-items:center; justify-content:center;
+                       background:#F0EADD; color:var(--oro); border-radius:4px; font-family:'Cinzel',serif; font-weight:700; }
+        .estado { padding:4px 10px; border-radius:20px; font-size:11px; font-weight:600; white-space:nowrap; }
+        .estado.ok { background:#E6F2EA; color:#2F6B45; }
+        .estado.bajo { background:#FFF3D6; color:#8A6312; }
+        .estado.agotado { background:#F8E1E0; color:#A94442; }
+        .vacio { color:var(--gris); font-size:13px; }
+        footer { text-align:center; color:var(--gris); font-size:12px; padding:20px; }
+        .acciones { margin-top:14px; }
+        .acciones button { background:var(--oro); color:#111; border:0; padding:9px 16px; border-radius:8px; font-weight:600; cursor:pointer; }
+        @@media print { .acciones { display:none; } body { background:#fff; } }
+    </style>
+</head>
+<body>
+    <header>
+        <small>LIBRERÍA FANTASY · VISTA GENERADA EN EL SERVIDOR</small>
+        <h1>Reporte de ventas e inventario</h1>
+        <p>
+            Generado el @Model.Generado.ToString("dd 'de' MMMM 'de' yyyy, HH:mm", mx) h
+            para <strong>@Model.Administrador</strong>
+        </p>
+        <div class="acciones"><button type="button" onclick="window.print()">Imprimir / guardar PDF</button></div>
+    </header>
+
+    <main>
+        <h2>Ventas</h2>
+        <section class="kpis">
+            <div class="kpi"><span>Ventas registradas</span><strong>@Model.TotalVentas</strong></div>
+            <div class="kpi"><span>Ingresos totales</span><strong>@moneda(Model.Ingresos)</strong></div>
+            <div class="kpi"><span>Ticket promedio</span><strong>@moneda(Model.TicketPromedio)</strong></div>
+            <div class="kpi"><span>Libros vendidos</span><strong>@Model.LibrosVendidos</strong></div>
+        </section>
+
+        <h2>Inventario</h2>
+        <section class="kpis">
+            <div class="kpi"><span>Títulos en catálogo</span><strong>@Model.TotalTitulos</strong></div>
+            <div class="kpi"><span>Piezas en almacén</span><strong>@Model.UnidadesInventario</strong></div>
+            <div class="kpi"><span>Valor del inventario</span><strong>@moneda(Model.ValorInventario)</strong></div>
+            <div class="kpi @(Model.StockBajo > 0 ? "alerta" : "")"><span>Con stock bajo (&lt; 5)</span><strong>@Model.StockBajo</strong></div>
+            <div class="kpi @(Model.Agotados > 0 ? "alerta" : "")"><span>Agotados</span><strong>@Model.Agotados</strong></div>
+        </section>
+
+        <div class="rejilla">
+            <section>
+                <h2>Ingresos de los últimos 6 meses</h2>
+                <div class="panel">
+                    @foreach (var m in Model.VentasPorMes)
+                    {
+                        <div class="barra-fila">
+                            <span>@m.Etiqueta</span>
+                            <div class="barra" title="@m.Ventas venta(s)"><div style="width:@(m.Porcentaje)%"></div></div>
+                            <span class="derecha">@moneda(m.Total)</span>
+                        </div>
+                    }
+                </div>
+            </section>
+
+            <section>
+                <h2>Libros más vendidos</h2>
+                <div class="panel">
+                    @if (!Model.MasVendidos.Any())
+                    {
+                        <p class="vacio">Todavía no hay ventas registradas.</p>
+                    }
+                    else
+                    {
+                        foreach (var l in Model.MasVendidos)
+                        {
+                            <div class="barra-fila">
+                                <span title="@l.Autor">@l.Titulo</span>
+                                <div class="barra"><div style="width:@(l.Porcentaje)%"></div></div>
+                                <span class="derecha">@l.Unidades pzs · @moneda(l.Ingresos)</span>
+                            </div>
+                        }
+                    }
+                </div>
+            </section>
+        </div>
+
+        <h2>Estado del inventario</h2>
+        <div class="panel">
+            <table>
+                <thead>
+                    <tr><th></th><th>Título</th><th>Autor</th><th class="derecha">Precio</th><th class="derecha">Stock</th><th class="derecha">Valor</th><th>Estado</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var i in Model.Inventario)
+                    {
+                        <tr>
+                            <td>
+                                @if (!string.IsNullOrEmpty(i.Imagen) && i.Imagen.StartsWith("/uploads/"))
+                                {
+                                    <img class="portada" src="@Url.Content("~" + i.Imagen)" alt="Portada de @i.Titulo" />
+                                }
+                                else
+                                {
+                                    <span class="sin-portada">@(string.IsNullOrEmpty(i.Titulo) ? "?" : i.Titulo.Substring(0, 1))</span>
+                                }
+                            </td>
+                            <td>@i.Titulo</td>
+                            <td>@i.Autor</td>
+                            <td class="derecha">@moneda(i.Precio)</td>
+                            <td class="derecha">@i.Stock</td>
+                            <td class="derecha">@moneda(i.Valor)</td>
+                            <td><span class="estado @i.EstadoClase">@i.Estado</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <h2>Últimas ventas</h2>
+        <div class="panel">
+            @if (!Model.UltimasVentas.Any())
+            {
+                <p class="vacio">Sin ventas registradas.</p>
+            }
+            else
+            {
+                <table>
+                    <thead><tr><th>Venta</th><th>No. compra</th><th>Cliente</th><th>Fecha</th><th class="derecha">Total</th></tr></thead>
+                    <tbody>
+                        @foreach (var v in Model.UltimasVentas)
+                        {
+                            <tr>
+                                <td>#@v.Id</td>
+                                <td>@v.CompraId</td>
+                                <td>@v.Usuario</td>
+                                <td>@v.Fecha.ToString("dd/MM/yyyy HH:mm", mx)</td>
+                                <td class="derecha">@moneda(v.Total)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </main>
+
+    <footer>Este documento se construyó en el servidor (ASP.NET MVC + Razor) con datos de LibreriaDB.</footer>
+</body>
+</html>

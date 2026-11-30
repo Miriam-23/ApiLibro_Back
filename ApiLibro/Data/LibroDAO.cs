@@ -101,21 +101,37 @@ namespace ApiLibro.Data
             }
         }
 
-        // UPDATE
-        public void Update(int id, Libro L)//metodo para actualizar el sotck de un libro
+        // UPDATE (admin): actualiza todos los datos del libro
+        public void Update(int id, Libro L)
         {
             using (SqlConnection conn = new SqlConnection(connectionString))
             {
-                // Consulta para actualizar solo el stock
-                string query = @"UPDATE Libros SET Stock=@stock WHERE Id=@id";
-
+                string query = @"UPDATE Libros
+                                 SET Titulo=@titulo, Autor=@autor, Precio=@precio, Stock=@stock, Imagen=@imagen
+                                 WHERE Id=@id";
                 SqlCommand cmd = new SqlCommand(query, conn);
-                // id del libro que se va actualizar
                 cmd.Parameters.AddWithValue("@id", id);
-                //nuevo valor de stock
+                cmd.Parameters.AddWithValue("@titulo", L.Titulo);
+                cmd.Parameters.AddWithValue("@autor", L.Autor);
+                cmd.Parameters.AddWithValue("@precio", L.Precio);
                 cmd.Parameters.AddWithValue("@stock", L.Stock);
+                cmd.Parameters.AddWithValue("@imagen", L.Imagen ?? "");
                 conn.Open();
-                cmd.ExecuteNonQuery();//se ejecuta la actualizacion
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        // UPDATE STOCK: solo cambia las existencias (se usa al finalizar una compra)
+        public void UpdateStock(int id, int stock)
+        {
+            using (SqlConnection conn = new SqlConnection(connectionString))
+            {
+                string query = "UPDATE Libros SET Stock=@stock WHERE Id=@id";
+                SqlCommand cmd = new SqlCommand(query, conn);
+                cmd.Parameters.AddWithValue("@id", id);
+                cmd.Parameters.AddWithValue("@stock", stock);
+                conn.Open();
+                cmd.ExecuteNonQuery();
             }
         }
 
